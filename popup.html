@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body {
+      width: 230px; padding: 16px;
+      font-family: 'Malgun Gothic', Arial, sans-serif;
+      background: #f8fafc; margin: 0;
+    }
+    h3 { margin: 0 0 4px; font-size: 14px; color: #1e293b; }
+    .sub { font-size: 11px; color: #94a3b8; margin-bottom: 14px; }
+    button {
+      width: 100%; padding: 11px; margin-bottom: 8px;
+      border: none; border-radius: 8px; cursor: pointer;
+      font-family: inherit; font-size: 13px; font-weight: 600;
+      transition: all 0.15s;
+    }
+    .btn-main { background: #3b82f6; color: white; }
+    .btn-main:hover { background: #2563eb; }
+    .btn-sub { background: white; color: #374151; border: 1px solid #d1d5db; }
+    .btn-sub:hover { background: #f9fafb; }
+    .note {
+      font-size: 11px; color: #94a3b8; line-height: 1.6;
+      background: #f1f5f9; border-radius: 6px; padding: 8px; margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <h3>📦 배송 지연 분석</h3>
+  <div class="sub">이지어드민 주문 데이터 자동 분석</div>
+  <button class="btn-main" id="openDash">📊 대시보드 열기</button>
+  <div class="note">
+    💡 이지어드민 주문 목록 페이지를 열어두고<br>
+    대시보드에서 <b>가져오기</b> 버튼을 누르세요
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

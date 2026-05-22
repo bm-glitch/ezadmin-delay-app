@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "배송 지연 분석 에이전트",
+  "version": "1.0",
+  "description": "이지어드민 주문 데이터를 직접 읽어 배송 지연을 분석합니다",
+  "permissions": ["tabs", "scripting", "storage", "activeTab"],
+  "host_permissions": [
+    "https://ga23.ezadmin.co.kr/*",
+    "https://*.ezadmin.co.kr/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "배송 지연 분석"
+  }
+}

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>배송 지연 분석 에이전트</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<!-- 사이드바 -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">W</div>
+    <div class="brand-info">
+      <div class="brand-name">Wing Bling</div>
+      <div class="brand-sub">배송 지연 분석 에이전트</div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">메인</div>
+    <a href="#" class="nav-item active" data-view="dashboard">
+      <span class="nav-icon">📊</span> 통합 대시보드
+    </a>
+    <a href="#" class="nav-item" data-view="channel">
+      <span class="nav-icon">🛒</span> 채널별 분석
+    </a>
+    <a href="#" class="nav-item" data-view="category">
+      <span class="nav-icon">📦</span> 카테고리별 분석
+    </a>
+    <a href="#" class="nav-item" data-view="orders">
+      <span class="nav-icon">📋</span> 전체 지연 목록
+    </a>
+
+    <div class="nav-section-label">관리</div>
+    <a href="#" class="nav-item" id="uploadNav">
+      <span class="nav-icon">⬆️</span> 데이터 업로드
+    </a>
+    <a href="#" class="nav-item" data-view="settings">
+      <span class="nav-icon">⚙️</span> 설정
+    </a>
+  </nav>
+</aside>
+
+<!-- 메인 콘텐츠 -->
+<main class="main">
+
+  <!-- 상단 헤더 -->
+  <div class="topbar">
+    <div class="page-title">
+      <h2 id="pageTitle">통합 대시보드</h2>
+      <p id="pageSub">발주일 기준 배송 지연 현황을 채널·카테고리별로 분석합니다</p>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn-outline" id="exportBtn">⬇ Excel</button>
+      <button class="btn-outline" id="uploadExcelBtn">📂 파일 업로드</button>
+      <button class="btn-primary" id="fetchEzBtn">🔄 이지어드민에서 가져오기</button>
+    </div>
+  </div>
+
+  <!-- 기간 탭 -->
+  <div class="period-tabs">
+    <button class="period-btn" data-days="1">전일</button>
+    <button class="period-btn" data-days="7">최근 7일</button>
+    <button class="period-btn" data-days="30">최근 30일</button>
+    <button class="period-btn" data-days="90">최근 3개월</button>
+    <button class="period-btn active" data-days="0">전체</button>
+    <div class="period-custom">
+      <input type="date" id="dateFrom" class="date-input">
+      <span>~</span>
+      <input type="date" id="dateTo" class="date-input">
+    </div>
+    <span class="period-note">발주일 기준</span>
+  </div>
+
+  <!-- 필터 바 -->
+  <div class="filter-bar">
+    <div class="filter-group">
+      <label>채널</label>
+      <select id="filterChannel"><option value="">전체</option></select>
+    </div>
+    <div class="filter-group">
+      <label>카테고리</label>
+      <select id="filterCategory"><option value="">전체</option></select>
+    </div>
+    <div class="filter-group">
+      <label>지연 기준</label>
+      <div class="delay-input-group">
+        <input type="number" id="delayThreshold" value="3" min="1" max="30">
+        <span>일 이상</span>
+      </div>
+    </div>
+    <div class="filter-group">
+      <label>상태</label>
+      <select id="filterStatus"><option value="">전체</option></select>
+    </div>
+    <button class="btn-reset" id="resetFilter">필터 초기화</button>
+  </div>
+
+  <!-- 요약 카드 -->
+  <div class="summary-cards">
+    <div class="card">
+      <div class="card-label">전체 지연 건수</div>
+      <div class="card-value" id="cardTotal">0건</div>
+      <div class="card-sub" id="cardTotalSub">데이터 없음</div>
+    </div>
+    <div class="card card-warning">
+      <div class="card-label">심각 지연 (7일↑)</div>
+      <div class="card-value" id="cardSevere">0건</div>
+      <div class="card-sub" id="cardSevereSub">즉시 처리 필요</div>
+    </div>
+    <div class="card card-orange">
+      <div class="card-label">평균 지연일수</div>
+      <div class="card-value" id="cardAvgDays">-</div>
+      <div class="card-sub" id="cardAvgSub">전체 지연 기준</div>
+    </div>
+    <div class="card card-purple">
+      <div class="card-label">채널 수</div>
+      <div class="card-value" id="cardChannels">-</div>
+      <div class="card-sub" id="cardChannelSub">지연 발생 채널</div>
+    </div>
+  </div>
+
+  <!-- 검색 + 빠른 필터 -->
+  <div class="search-bar">
+    <div class="search-input-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="주문번호 또는 상품명 입력">
+    </div>
+    <div class="quick-filters">
+      <button class="quick-btn active" data-quick="all">전체</button>
+      <button class="quick-btn" data-quick="severe">7일↑ 심각</button>
+      <button class="quick-btn" data-quick="channel-top">채널 TOP</button>
+      <button class="quick-btn" data-quick="today">오늘 기준</button>
+    </div>
+    <span class="result-count" id="resultCount">0건</span>
+  </div>
+
+  <!-- 채널별 요약 (선택적 표시) -->
+  <div id="channelSummarySection" class="channel-summary hidden">
+    <h3 class="section-title">채널별 지연 현황</h3>
+    <div id="channelCards" class="channel-cards"></div>
+  </div>
+
+  <!-- 카테고리별 요약 (선택적 표시) -->
+  <div id="categorySummarySection" class="category-summary hidden">
+    <h3 class="section-title">카테고리별 지연 현황</h3>
+    <div id="categoryCards" class="channel-cards"></div>
+  </div>
+
+  <!-- 데이터 테이블 -->
+  <div class="table-wrap">
+    <div class="table-scroll">
+      <table id="mainTable">
+        <thead>
+          <tr id="tableHeader"></tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr>
+            <td colspan="20" class="empty-cell">
+              <div class="empty-state">
+                <div class="empty-icon">📂</div>
+                <div class="empty-title">데이터가 없습니다</div>
+                <div class="empty-desc">이지어드민 주문 목록 페이지를 열어두고 <strong>이지어드민에서 가져오기</strong> 버튼을 누르거나<br>엑셀 파일을 업로드하세요</div>
+                <button class="btn-primary mt-16" id="emptyFetchBtn">🔄 이지어드민에서 가져오기</button>
+                <button class="btn-outline mt-16" id="emptyUploadBtn" style="margin-left:8px">📂 엑셀 업로드</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<!-- 업로드 모달 -->
+<div id="uploadModal" class="modal hidden">
+  <div class="modal-backdrop" id="modalBackdrop"></div>
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>📂 데이터 업로드</h3>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="upload-guide">이지어드민 → 주문 목록 → 엑셀 다운로드 후 업로드하세요</p>
+      <div class="drop-zone" id="dropZone">
+        <div class="drop-icon">📄</div>
+        <div class="drop-text">파일을 여기에 드래그하거나</div>
+        <button class="btn-primary" id="fileSelectBtn">파일 선택</button>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none">
+        <div class="drop-sub">.xlsx / .xls / .csv 지원</div>
+      </div>
+      <div id="uploadStatus" class="upload-status hidden"></div>
+
+      <!-- 컬럼 매핑 -->
+      <div id="columnMapping" class="column-mapping hidden">
+        <h4>컬럼 매핑 확인</h4>
+        <p class="mapping-guide">자동 감지된 컬럼입니다. 잘못된 항목은 직접 선택하세요.</p>
+        <div id="mappingGrid" class="mapping-grid"></div>
+        <button class="btn-primary full-width mt-16" id="confirmMapping">✅ 분석 시작</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 설정 패널 -->
+<div id="settingsView" class="settings-view hidden">
+  <div class="settings-card">
+    <h3>⚙️ 설정</h3>
+    <div class="setting-item">
+      <label>기본 지연 기준 (일)</label>
+      <input type="number" id="settingDelay" value="3" min="1">
+      <span class="setting-desc">이 일수 이상 출고가 안된 건을 지연으로 분류합니다</span>
+    </div>
+    <div class="setting-item">
+      <label>심각 지연 기준 (일)</label>
+      <input type="number" id="settingSevere" value="7" min="1">
+      <span class="setting-desc">이 일수 이상은 빨간색으로 표시됩니다</span>
+    </div>
+    <button class="btn-primary" id="saveSettings">저장</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
